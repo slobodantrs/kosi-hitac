@@ -13,6 +13,23 @@ const app  = express();
 app.enable('case sensitive routing');
 const PORT = process.env.PORT || 5000;
 
+// 28.11.2026 – SAJT JE PREŠAO na https://simulacije.svetprogramiranja.com (statički sajt na Render-u).
+// Svaki GET/HEAD zahtev se trajno (301) preusmerava na novu adresu sa istom putanjom i parametrima.
+// Stare putanje sa velikim slovom (/kos_Hitac …) preusmerava novi sajt (pravila na Render-u).
+// Izuzeci: /health (provera da servis radi) i /v1/… (budući API, vidi strategiju u svetprogramiranja/docs).
+// Stari kod strana ostaje ispod i ne izvršava se za GET/HEAD; ništa nije obrisano.
+// Plan i dnevnik: C:\websites\simulacije\docs\postupak_prelaska.md (korak K9).
+const NOVI_SAJT = 'https://simulacije.svetprogramiranja.com';
+let preusmereno = 0;
+app.get('/health', (req, res) => res.type('text/plain').send('ok'));
+app.use((req, res, next) => {
+  if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/v1/')) return next();
+  preusmereno++;
+  if (preusmereno % 100 === 1) console.log(`[preusmeravanje] ukupno ${preusmereno} od pokretanja; poslednje: ${req.originalUrl}`);
+  res.redirect(301, NOVI_SAJT + req.originalUrl);
+});
+
+
 
 // 1) Ovde ubaci COOP/COEP middleware
 /*app.use((req, res, next) => {
